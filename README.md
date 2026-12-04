@@ -8,7 +8,7 @@ A small Mac app that shows how much of your Claude Code subscription you've used
 
 ## What you get
 
-- **In the menu bar:** the Claude mark and something like `5h 42%`. That's whichever limit you're closest to. The mark turns from green to yellow (50%), orange (75%) and red (90%), and grey when there are no numbers yet.
+- **In the menu bar:** the Claude mark and something like `5h 42%`. That's whichever limit you're closest to. The mark turns from green to yellow (50%), orange (75%) and red (90%), and grey when there are no numbers yet or the last ones are more than 15 minutes old.
 - **Click it** to see all your limits: the 5-hour session, the weekly limit for all models, and the weekly limit for your plan's premium model if it has one. Each shows when it resets, in your own time zone. If your Claude sign-in is about to expire, you'll get a heads-up here too.
 - **A desktop widget** in small or medium size, with a ring for each limit, a bit like the Batteries widget. When a limit resets, its ring drops to 0% on its own. If the app isn't running, the widget fades out after 15 minutes so you know the numbers are old.
 
@@ -55,13 +55,13 @@ Only run one copy at a time. If you see two Plimsoll items in the menu bar, quit
 
 ## How it works
 
-Once a minute, Plimsoll runs `claude -p "/usage" --output-format json` and reads the result. This is the same information you get when you type `/usage` in Claude Code. It runs entirely on your Mac and doesn't use any tokens or cost anything. Each check takes about two seconds, and `claude` briefly uses around 250 MB of memory while it runs. The app itself uses about 20 MB and the widget about 8 MB. Checks pause while your Mac is asleep and run again as soon as it wakes.
+Once a minute, Plimsoll runs `claude -p "/usage" --output-format json` and reads the result. This is the same information you get when you type `/usage` in Claude Code. It doesn't use any tokens or cost anything; `claude` just asks Anthropic for your current usage, the same way `/usage` does. Each check takes about two seconds, and `claude` briefly uses around 250 MB of memory while it runs. The app itself uses about 20 MB and the widget about 8 MB. Checks pause while your Mac is asleep and run again as soon as it wakes.
 
 Widgets on macOS are sandboxed and can't run programs, so the app writes the latest numbers to a small file, `~/Library/Application Support/Plimsoll/widget/snapshot.json`, and the widget reads that. The file only holds percentages and reset times, never your sign-in details. The widget has permission to read that one folder and nothing else.
 
 ## When something looks wrong
 
-- **The menu bar shows `5h --` and the dropdown says `notFound`.** Plimsoll can't find `claude`. It looks in the usual install locations (`/opt/homebrew/bin`, `/usr/local/bin`, `~/.local/bin`, `~/.claude/local`, `~/.bun/bin`) and then asks your login shell. Check that `which claude` works in Terminal.
+- **The Claude mark is grey and the dropdown says `notFound`.** Plimsoll can't find `claude`. (Grey on its own means the numbers are more than 15 minutes old; the red line in the dropdown says why.) It looks in the usual install locations (`/opt/homebrew/bin`, `/usr/local/bin`, `~/.local/bin`, `~/.claude/local`, `~/.bun/bin`) and then asks your login shell. Check that `which claude` works in Terminal.
 - **The widget isn't in the widget gallery.** Make sure both targets are signed with your team (step 2), not "Sign to Run Locally"; macOS hides widgets from apps signed without a team. After fixing it, run the app again. If it still doesn't show, run `killall chronod` in Terminal to restart the widget service. It restarts by itself.
 - **The widget says "Open Plimsoll to start".** The app hasn't saved any numbers yet. Start it and wait a few seconds.
 - **The widget looks faded.** The numbers are more than 15 minutes old, which usually means the app isn't running.
@@ -69,7 +69,7 @@ Widgets on macOS are sandboxed and can't run programs, so the app writes the lat
 
 ## Removing it
 
-Untick **Launch at login**, quit Plimsoll from its menu, delete `/Applications/Plimsoll.app`, and delete the folder `~/Library/Application Support/Plimsoll`.
+Untick **Launch at login**, quit Plimsoll from its menu, delete `/Applications/Plimsoll.app`, and delete the folders `~/Library/Application Support/Plimsoll` and `~/Library/Containers/com.arunarandika.Plimsoll.PlimsollWidget` (the widget's sandbox; the name follows your bundle identifier if you changed it).
 
 ## For developers
 

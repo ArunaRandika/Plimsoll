@@ -5,7 +5,7 @@ import PlimsollDomain
 import PlimsollStorage
 
 @Suite struct SnapshotFileStoreTests {
-    @Test func savesAtomicallyAndLoadsBack() throws {
+    @Test func savesIntoMissingDirectoryAndLoadsBack() throws {
         let dir = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: dir) }
         let store = SnapshotFileStore(fileURL: dir.appending(path: "widget/snapshot.json"))
@@ -15,8 +15,10 @@ import PlimsollStorage
         #expect(store.load() == snapshot)
     }
 
-    @Test func defaultFileIsInRealHome() {
-        #expect(SnapshotFileStore.defaultFile.path == UserHome.url.path + "/Library/Application Support/Plimsoll/widget/snapshot.json")
+    // The sandbox case (container vs real home) can't be exercised from an unsandboxed test; this pins the path.
+    @Test func defaultFileMatchesTheWidgetEntitlement() {
+        #expect(SnapshotFileStore.defaultFile.path.hasSuffix("/Library/Application Support/Plimsoll/widget/snapshot.json"))
+        #expect(!SnapshotFileStore.defaultFile.path.contains("/Library/Containers/"))
     }
 
     @Test func roundTripsAndCarriesNoEnvelope() throws {

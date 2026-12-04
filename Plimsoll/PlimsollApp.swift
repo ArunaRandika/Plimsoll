@@ -20,7 +20,7 @@ import WidgetKit
         MenuBarExtra {
             UsageMenuView(viewModel: viewModel, launchAtLogin: launchAtLogin)
         } label: {
-            MenuBarLabel(window: viewModel.highestWindow, now: viewModel.now)
+            MenuBarLabel(window: viewModel.highestWindow, now: viewModel.now, isStale: viewModel.isStale)
         }
         .menuBarExtraStyle(.window)
     }

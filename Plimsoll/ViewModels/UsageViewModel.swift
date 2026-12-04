@@ -21,7 +21,7 @@ import PlimsollDomain
     @ObservationIgnored private let reloadWidgets: () -> Void
     @ObservationIgnored private var reloadPolicy = WidgetReloadPolicy()
     @ObservationIgnored private var isAsleep = false
-    @ObservationIgnored private var tasks: [Task<Void, Never>] = []
+    @ObservationIgnored private var isStarted = false
 
     init(fetcher: any UsageFetching, store: any SnapshotStoring, reloadWidgets: @escaping () -> Void) {
         self.fetcher = fetcher
@@ -33,6 +33,9 @@ import PlimsollDomain
     var highestWindow: UsageWindow? { snapshot?.highestWindow(at: now) }
 
     var lastUpdated: Date? { snapshot?.capturedAt }
+
+    /// No numbers, or numbers too old to trust (e.g. `claude` stopped working).
+    var isStale: Bool { snapshot?.isStale(at: now) ?? true }
 
     var rows: [Row] {
         var rows = [
@@ -53,28 +56,27 @@ import PlimsollDomain
     }
 
     /// Polls every 60 s; pauses while the Mac sleeps and refetches right away on wake.
+    /// Runs for the life of the app, so the tasks hold `self` and are never cancelled.
     func start() {
-        guard tasks.isEmpty else { return }
+        guard !isStarted else { return }
+        isStarted = true
         let center = NSWorkspace.shared.notificationCenter
-        tasks = [
-            Task { [weak self] in
-                while let self {
-                    self.now = .now
-                    if !self.isAsleep { await self.refresh() }
-                    try? await Task.sleep(for: .seconds(60))
-                }
-            },
-            Task { [weak self] in
-                for await _ in center.notifications(named: NSWorkspace.willSleepNotification) { self?.isAsleep = true }
-            },
-            Task { [weak self] in
-                for await _ in center.notifications(named: NSWorkspace.didWakeNotification) {
-                    guard let self else { return }
-                    self.isAsleep = false
-                    await self.refresh()
-                }
-            },
-        ]
+        Task {
+            while true {
+                now = .now
+                if !isAsleep { await refresh() }
+                try? await Task.sleep(for: .seconds(60))
+            }
+        }
+        Task {
+            for await _ in center.notifications(named: NSWorkspace.willSleepNotification) { isAsleep = true }
+        }
+        Task {
+            for await _ in center.notifications(named: NSWorkspace.didWakeNotification) {
+                isAsleep = false
+                await refresh()
+            }
+        }
     }
 
     func refresh() async {

@@ -6,10 +6,11 @@ import SwiftUI
 struct MenuBarLabel: View {
     let window: UsageWindow?
     let now: Date
+    var isStale = false
 
     var body: some View {
         if let window {
-            Image(nsImage: mark(window.level(at: now).nsColor))
+            Image(nsImage: mark(isStale ? .systemGray : window.level(at: now).nsColor))
             Text("\(shortTitle(window)) \(window.percent(at: now))%")
         } else {
             Image(nsImage: mark(.systemGray))
@@ -45,6 +46,9 @@ struct MenuBarLabel: View {
             HStack(spacing: 4) {
                 MenuBarLabel(window: UsageWindow(kind: .session5h, modelName: nil, usedPercent: percent, resetsAt: resets), now: .now)
             }
+        }
+        HStack(spacing: 4) {
+            MenuBarLabel(window: UsageWindow(kind: .session5h, modelName: nil, usedPercent: 81, resetsAt: resets), now: .now, isStale: true)
         }
         HStack(spacing: 4) { MenuBarLabel(window: nil, now: .now) }
     }

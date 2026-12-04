@@ -27,6 +27,12 @@ struct UsageMenuView: View {
 
             Toggle("Launch at login", isOn: Binding(get: { launchAtLogin.isEnabled }, set: { launchAtLogin.setEnabled($0) }))
                 .toggleStyle(.checkbox)
+            if launchAtLogin.needsApproval {
+                HStack {
+                    Text("Allow Plimsoll in Login Items to finish.").font(.caption).foregroundStyle(.secondary)
+                    Button("Open Settings") { launchAtLogin.openLoginItemsSettings() }.controlSize(.small)
+                }
+            }
 
             HStack {
                 if let captured = viewModel.lastUpdated {

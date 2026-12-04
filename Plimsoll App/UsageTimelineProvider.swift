@@ -5,7 +5,7 @@ import WidgetKit
 
 /// Reads the snapshot the app writes. No subprocess, no network: the extension is sandboxed.
 struct UsageTimelineProvider: TimelineProvider {
-    var store: any SnapshotStoring = SnapshotFileStore()
+    private let store = SnapshotFileStore()
 
     func placeholder(in context: Context) -> UsageEntry {
         UsageEntry(date: .now, snapshot: .sample())

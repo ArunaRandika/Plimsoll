@@ -1,4 +1,3 @@
-#if DEBUG
 import PlimsollDomain
 
 /// Canned data so previews never run `claude` or touch the real snapshot file.
@@ -17,4 +16,3 @@ extension UsageViewModel {
         UsageViewModel(fetcher: PreviewUsageFetcher(), store: PreviewSnapshotStore(snapshot: .sample()), reloadWidgets: {})
     }
 }
-#endif
