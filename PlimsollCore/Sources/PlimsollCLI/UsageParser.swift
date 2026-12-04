@@ -1,4 +1,5 @@
 import Foundation
+import PlimsollDomain
 
 public enum UsageParseError: Error, Equatable {
     case badEnvelope(String)
