@@ -1,14 +1,10 @@
 import Foundation
-import PlimsollCore
+import PlimsollCLI
+import PlimsollStorage
 
-guard let binary = ClaudeCLI.resolveBinary() else {
-    FileHandle.standardError.write(Data("claude not found\n".utf8))
-    exit(1)
-}
-print("claude: \(binary.path)")
-
+// Terminal check: fetch once and print what the app and widget would show.
 do {
-    let snapshot = try ClaudeCLI.fetchSnapshot(binary: binary)
+    let snapshot = try await ClaudeUsageFetcher().fetchSnapshot()
     for window in snapshot.windows {
         let label = switch window.kind {
         case .session5h: "Session (5h)"
@@ -22,7 +18,7 @@ do {
     if let expiry = snapshot.credentialExpiresAt {
         print("Credential expires: \(expiry.formatted())\(snapshot.credentialExpiresSoon() ? "  ⚠️ under 7 days" : "")")
     }
-    print("\nsnapshot.json:\n" + String(decoding: try SnapshotCodec.encode(snapshot), as: UTF8.self))
+    print("\nsnapshot.json:\n" + String(decoding: try SnapshotFileStore.encode(snapshot), as: UTF8.self))
 } catch {
     FileHandle.standardError.write(Data("probe failed: \(error)\n".utf8))
     exit(1)
