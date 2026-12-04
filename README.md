@@ -8,7 +8,7 @@ A small Mac app that shows how much of your Claude Code subscription you've used
 
 ## What you get
 
-- **In the menu bar:** something like `● 5h 42%`. That's whichever limit you're closest to. The dot turns from green to yellow (50%), orange (75%) and red (90%).
+- **In the menu bar:** the Claude mark and something like `5h 42%`. That's whichever limit you're closest to. The mark turns from green to yellow (50%), orange (75%) and red (90%), and grey when there are no numbers yet.
 - **Click it** to see all your limits: the 5-hour session, the weekly limit for all models, and the weekly limit for your plan's premium model if it has one. Each shows when it resets, in your own time zone. If your Claude sign-in is about to expire, you'll get a heads-up here too.
 - **A desktop widget** in small or medium size, with a ring for each limit, a bit like the Batteries widget. When a limit resets, its ring drops to 0% on its own. If the app isn't running, the widget fades out after 15 minutes so you know the numbers are old.
 
@@ -32,7 +32,7 @@ The numbers are for your whole Claude account, so they include usage from your o
 2. Tell Xcode to sign the app as you. Click the blue **Plimsoll** project at the top of the file list. Then, for **both** targets, **Plimsoll** and **Plimsoll AppExtension**, open **Signing & Capabilities** and pick your own name under **Team**.
    - If Xcode says the bundle identifier is already taken, change `com.arunarandika` to something of your own, like `com.yourname`. Do this in both targets. The widget's identifier must stay the app's identifier with `.PlimsollWidget` on the end, otherwise macOS quietly ignores the widget.
 3. At the top of the window, pick the **MyApp** scheme and **My Mac**, then press **⌘R**.
-4. Look at the top-right of your screen. A coloured dot with a percentage should appear in the menu bar within a few seconds. There's no Dock icon and no window; that's on purpose.
+4. Look at the top-right of your screen. The Claude mark with a percentage should appear in the menu bar within a few seconds. There's no Dock icon and no window; that's on purpose.
 
 ### Adding the widget
 
