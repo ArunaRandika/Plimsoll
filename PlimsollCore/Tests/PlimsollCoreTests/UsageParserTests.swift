@@ -189,3 +189,56 @@ func envelope(isError: Bool = false, subtype: String = "success", command: Strin
         #expect(ClaudeCLI.resolveBinary(home: home, isExecutable: { _ in false }, shellLookup: { "alias claude=x" }) == nil)
     }
 }
+
+@Suite struct ReviewFixTests {
+    @Test(arguments: [
+        ("UTC", "2026-12-07T10:59:00Z"),
+        ("America/Argentina/Buenos_Aires", "2026-12-07T13:59:00Z"),
+        ("Etc/GMT+5", "2026-12-07T15:59:00Z"),
+    ])
+    func anyIANAZoneParses(zone: String, expected: String) {
+        let text = "Current week (all models): 13% used · resets Dec 7 at 10:59am (\(zone))"
+        #expect(UsageParser.windows(in: text, now: fixtureNow).map(\.resetsAt) == [iso(expected)])
+    }
+
+    @Test(arguments: ["12am", "12 am"])
+    func hourOnlyTime(time: String) {
+        let text = "Current session: 2% used · resets Dec 4 at \(time) (America/Los_Angeles)"
+        #expect(UsageParser.windows(in: text, now: fixtureNow).map(\.resetsAt) == [iso("2026-12-04T08:00:00Z")])
+    }
+
+    @Test func percentRoundsOnceAndRollsOverAtReset() {
+        let window = UsageWindow(kind: .session5h, modelName: nil, usedPercent: 49.6, resetsAt: iso("2026-12-04T08:19:00Z"))
+        #expect(window.percent(at: iso("2026-12-04T08:18:59Z")) == 50)
+        #expect(window.percent(at: iso("2026-12-04T08:19:00Z")) == 0)
+    }
+
+    @Test func staleExactlyAtFifteenMinutes() {
+        let snapshot = UsageSnapshot(windows: [], capturedAt: fixtureNow, credentialExpiresAt: nil)
+        #expect(!snapshot.isStale(at: fixtureNow.addingTimeInterval(899)))
+        #expect(snapshot.isStale(at: fixtureNow.addingTimeInterval(UsageSnapshot.staleAfter)))
+    }
+}
+
+@Suite struct ProcessRunnerTests {
+    @Test func drainsLargeOutputWithoutDeadlock() throws {
+        let result = try ClaudeCLI.run(URL(fileURLWithPath: "/bin/sh"), ["-c", "head -c 200000 /dev/zero; head -c 100000 /dev/zero >&2"], timeout: 10)
+        #expect(result.status == 0)
+        #expect(result.stdout.count == 200_000)
+        #expect(result.stderr.count == 100_000)
+    }
+
+    @Test func timesOutAndKillsChildThatIgnoresSIGTERM() {
+        let start = Date.now
+        #expect(throws: ClaudeCLIError.self) {
+            try ClaudeCLI.run(URL(fileURLWithPath: "/bin/sh"), ["-c", "trap '' TERM; while :; do sleep 1; done"], timeout: 0.5)
+        }
+        #expect(Date.now.timeIntervalSince(start) < 5)
+    }
+
+    @Test func childPathIncludesBinaryDirectory() throws {
+        let result = try ClaudeCLI.run(URL(fileURLWithPath: "/usr/bin/env"), [], timeout: 5)
+        let path = String(decoding: result.stdout, as: UTF8.self).split(separator: "\n").first { $0.hasPrefix("PATH=") }
+        #expect(path?.hasPrefix("PATH=/usr/bin:/opt/homebrew/bin:/usr/local/bin:") == true)
+    }
+}

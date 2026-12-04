@@ -55,6 +55,11 @@ public enum ClaudeCLI {
         process.arguments = arguments
         process.currentDirectoryURL = PlimsollPaths.realHome
         process.standardInput = FileHandle.nullDevice
+        // GUI apps get launchd's bare PATH; script installs (`#!/usr/bin/env node`) need node next to the binary.
+        var environment = ProcessInfo.processInfo.environment
+        environment["PATH"] = [executable.deletingLastPathComponent().path, "/opt/homebrew/bin", "/usr/local/bin",
+                               environment["PATH"] ?? "/usr/bin:/bin:/usr/sbin:/sbin"].joined(separator: ":")
+        process.environment = environment
         let out = Pipe(), err = Pipe()
         process.standardOutput = out
         process.standardError = err
@@ -67,6 +72,7 @@ public enum ClaudeCLI {
         let outData = PipeDrain(out), errData = PipeDrain(err)
         guard exited.wait(timeout: .now() + timeout) == .success else {
             process.terminate()
+            if exited.wait(timeout: .now() + 2) == .timedOut { kill(process.processIdentifier, SIGKILL) }
             throw ClaudeCLIError.timedOut
         }
         return ProcessResult(status: process.terminationStatus, stdout: outData.wait(), stderr: errData.wait())
@@ -75,19 +81,21 @@ public enum ClaudeCLI {
 
 /// Reads a pipe to EOF on a background queue.
 private final class PipeDrain: @unchecked Sendable {
-    private var data = Data()
+    private let lock = NSLock()
+    private var data: Data?
     private let done = DispatchSemaphore(value: 0)
 
     init(_ pipe: Pipe) {
         DispatchQueue.global().async {
-            self.data = pipe.fileHandleForReading.readDataToEndOfFile()
+            let read = pipe.fileHandleForReading.readDataToEndOfFile()
+            self.lock.withLock { self.data = read }
             self.done.signal()
         }
     }
 
     func wait() -> Data {
-        // A grandchild holding the pipe open shouldn't hang us after the child exited.
+        // A grandchild holding the pipe open shouldn't hang us after the child exited; give up with no output.
         _ = done.wait(timeout: .now() + 2)
-        return data
+        return lock.withLock { data } ?? Data()
     }
 }

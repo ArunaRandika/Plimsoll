@@ -10,11 +10,11 @@ struct ContentView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             let windows = model.snapshot?.windows ?? []
-            UsageRow(title: "Session (5h)", window: windows.first { $0.kind == .session5h })
-            UsageRow(title: "Week · all models", window: windows.first { $0.kind == .weekAll })
+            UsageRow(title: "Session (5h)", window: windows.first { $0.kind == .session5h }, now: model.now)
+            UsageRow(title: "Week · all models", window: windows.first { $0.kind == .weekAll }, now: model.now)
             // Plans without a per-model cap have no third line.
             if let modelWindow = windows.first(where: { $0.kind == .weekModel }) {
-                UsageRow(title: "Week · \(modelWindow.modelName ?? "model")", window: modelWindow)
+                UsageRow(title: "Week · \(modelWindow.modelName ?? "model")", window: modelWindow, now: model.now)
             }
 
             if let snapshot = model.snapshot, snapshot.credentialExpiresSoon(),
@@ -66,6 +66,7 @@ struct ContentView: View {
 struct UsageRow: View {
     let title: String
     let window: UsageWindow?
+    let now: Date
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -73,14 +74,21 @@ struct UsageRow: View {
                 Text(title).font(.headline)
                 Spacer()
                 // Missing means unknown, never 0%.
-                Text(window.map { "\(Int($0.usedPercent.rounded()))%" } ?? "Unknown").monospacedDigit()
+                Text(window.map { "\($0.percent(at: now))%" } ?? "Unknown").monospacedDigit()
             }
             if let window {
-                ProgressView(value: min(window.usedPercent, 100), total: 100)
-                    .tint(Color(nsColor: usageColor(window.usedPercent)))
-                Text("Resets \(window.resetsAt, style: .relative) · \(window.resetsAt.formatted(date: .abbreviated, time: .shortened))")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                let percent = window.percent(at: now)
+                ProgressView(value: Double(min(percent, 100)), total: 100)
+                    .tint(Color(nsColor: usageColor(percent)))
+                Group {
+                    if window.resetsAt <= now {
+                        Text("Reset · waiting for new numbers")
+                    } else {
+                        Text("Resets \(window.resetsAt, style: .relative) · \(window.resetsAt.formatted(date: .abbreviated, time: .shortened))")
+                    }
+                }
+                .font(.caption)
+                .foregroundStyle(.secondary)
             } else {
                 ProgressView(value: 0, total: 100).opacity(0.3)
             }

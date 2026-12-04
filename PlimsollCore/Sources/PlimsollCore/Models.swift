@@ -13,6 +13,11 @@ public struct UsageWindow: Codable, Equatable, Sendable {
         self.usedPercent = usedPercent
         self.resetsAt = resetsAt
     }
+
+    /// Whole percent as displayed; 0 once the reset time has passed, even before a refetch.
+    public func percent(at date: Date = .now) -> Int {
+        resetsAt <= date ? 0 : Int(usedPercent.rounded())
+    }
 }
 
 public struct UsageSnapshot: Codable, Equatable, Sendable {
@@ -24,6 +29,13 @@ public struct UsageSnapshot: Codable, Equatable, Sendable {
         self.windows = windows
         self.capturedAt = capturedAt
         self.credentialExpiresAt = credentialExpiresAt
+    }
+
+    public static let staleAfter: TimeInterval = 15 * 60
+
+    /// A quit app stops writing, so data this old gets dimmed.
+    public func isStale(at date: Date) -> Bool {
+        date.timeIntervalSince(capturedAt) >= Self.staleAfter
     }
 
     /// True when the credential expires in under 7 days.

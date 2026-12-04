@@ -36,7 +36,7 @@ public enum UsageParser {
         // `·` is U+00B7 MIDDLE DOT, not a hyphen.
         guard let regex = try? Regex(
             #"^Current (session|week)(?:\s*\(([^)]+)\))?:\s*(\d+(?:\.\d+)?)%\s*used"#
-            + #"(?:\s*·\s*resets\s+(.+?)\s+at\s+(\d{1,2}:\d{2}\s?[ap]m)\s*\(([A-Za-z_]+/[A-Za-z_+\-]+)\))?"#)
+            + #"(?:\s*·\s*resets\s+(.+?)\s+at\s+(\d{1,2}(?::\d{2})?\s?[ap]m)\s*\(([^)]+)\))?"#)
         else { return [] }
 
         return text.split(whereSeparator: \.isNewline).compactMap { rawLine -> UsageWindow? in
@@ -76,7 +76,8 @@ public enum UsageParser {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = zone
         let year = calendar.component(.year, from: now)
-        let clock = time.replacingOccurrences(of: " ", with: "").uppercased()
+        var clock = time.replacingOccurrences(of: " ", with: "").uppercased()
+        if !clock.contains(":") { clock.insert(contentsOf: ":00", at: clock.index(clock.endIndex, offsetBy: -2)) }   // "5AM" -> "5:00AM"
 
         for candidate in [year, year + 1, year - 1] {
             // Non-lenient parsing returns nil for Feb 29 on a non-leap year instead of rolling over.

@@ -10,7 +10,7 @@ import WidgetKit
         MenuBarExtra {
             ContentView(model: model)
         } label: {
-            MenuBarLabel(window: model.highestWindow)
+            MenuBarLabel(window: model.highestWindow, now: model.now)
         }
         .menuBarExtraStyle(.window)
     }
@@ -21,17 +21,20 @@ import WidgetKit
     private(set) var snapshot: UsageSnapshot?
     private(set) var lastError: String?
     private(set) var isRefreshing = false
+    /// Ticks every poll, even when fetches fail, so passed resets still roll over to 0%.
+    private(set) var now = Date.now
     private var binary: URL?
     private var lastReload = Date.distantPast
     private var lastReloadSignature: [String] = []
 
-    var highestWindow: UsageWindow? { snapshot?.windows.max { $0.usedPercent < $1.usedPercent } }
+    var highestWindow: UsageWindow? { snapshot?.windows.max { $0.percent(at: now) < $1.percent(at: now) } }
 
     private var isAsleep = false
 
     init() {
         Task { [weak self] in
             while let self {
+                self.now = .now
                 if !self.isAsleep { await self.refresh() }
                 try? await Task.sleep(for: .seconds(60))
             }
@@ -85,11 +88,10 @@ import WidgetKit
             return
         }
 
-        // Reload when a whole percent or reset time changed, or every 10 min so the widget doesn't dim
-        // as stale while the app is running; never more than once a minute.
-        let signature = snapshot.windows.map { "\($0.kind)\(Int($0.usedPercent))\($0.resetsAt.timeIntervalSince1970)" }
-        let sinceReload = Date.now.timeIntervalSince(lastReload)
-        guard sinceReload >= 60, signature != lastReloadSignature || sinceReload >= 600 else { return }
+        // Reload only when a whole percent or reset time changed, at most once a minute. WidgetKit budgets
+        // background reloads, so no heartbeat; the widget refreshes itself as a fallback.
+        let signature = snapshot.windows.map { "\($0.kind)\($0.percent(at: snapshot.capturedAt))\($0.resetsAt.timeIntervalSince1970)" }
+        guard Date.now.timeIntervalSince(lastReload) >= 60, signature != lastReloadSignature else { return }
         lastReloadSignature = signature
         lastReload = .now
         WidgetCenter.shared.reloadAllTimelines()
@@ -97,7 +99,7 @@ import WidgetKit
 }
 
 /// Green < 50, yellow < 75, orange < 90, red otherwise.
-func usageColor(_ percent: Double) -> NSColor {
+func usageColor(_ percent: Int) -> NSColor {
     switch percent {
     case ..<50: .systemGreen
     case ..<75: .systemYellow
@@ -116,11 +118,13 @@ func shortLabel(_ window: UsageWindow) -> String {
 
 struct MenuBarLabel: View {
     let window: UsageWindow?
+    let now: Date
 
     var body: some View {
         if let window {
-            Image(nsImage: dot(usageColor(window.usedPercent)))
-            Text("\(shortLabel(window)) \(Int(window.usedPercent.rounded()))%")
+            let percent = window.percent(at: now)
+            Image(nsImage: dot(usageColor(percent)))
+            Text("\(shortLabel(window)) \(percent)%")
         } else {
             Image(nsImage: dot(.systemGray))
             Text("5h --")

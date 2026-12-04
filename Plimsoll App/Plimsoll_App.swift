@@ -26,7 +26,7 @@ struct Provider: TimelineProvider {
         var dates = [now]
         if let snapshot {
             dates += snapshot.windows.map(\.resetsAt)
-            dates.append(snapshot.capturedAt.addingTimeInterval(UsageEntry.staleAfter))
+            dates.append(snapshot.capturedAt.addingTimeInterval(UsageSnapshot.staleAfter))
         }
         let entries = Set(dates.filter { $0 >= now }).sorted().map { UsageEntry(date: $0, snapshot: snapshot) }
         completion(Timeline(entries: entries, policy: .after(now.addingTimeInterval(15 * 60))))
@@ -38,16 +38,10 @@ struct Provider: TimelineProvider {
 }
 
 struct UsageEntry: TimelineEntry {
-    static let staleAfter: TimeInterval = 15 * 60
-
     let date: Date
     let snapshot: UsageSnapshot?
 
-    /// A quit app stops writing, so old data gets dimmed.
-    var isStale: Bool {
-        guard let snapshot else { return true }
-        return date.timeIntervalSince(snapshot.capturedAt) > Self.staleAfter
-    }
+    var isStale: Bool { snapshot?.isStale(at: date) ?? true }
 
     func window(_ kind: UsageWindow.Kind) -> UsageWindow? {
         snapshot?.windows.first { $0.kind == kind }
@@ -100,21 +94,18 @@ struct UsageRing: View {
     let showsReset: Bool
 
     /// After the reset time the window has rolled over, even if the app hasn't refetched yet.
-    private var percent: Double? {
-        guard let window else { return nil }
-        return window.resetsAt <= date ? 0 : window.usedPercent
-    }
+    private var percent: Int? { window?.percent(at: date) }
 
     var body: some View {
         VStack(spacing: 4) {
             ZStack {
                 Circle().stroke(.quaternary, lineWidth: 6)
                 Circle()
-                    .trim(from: 0, to: min(percent ?? 0, 100) / 100)
+                    .trim(from: 0, to: Double(min(percent ?? 0, 100)) / 100)
                     .stroke(ringColor, style: StrokeStyle(lineWidth: 6, lineCap: .round))
                     .rotationEffect(.degrees(-90))
                 // Missing means unknown, never 0%.
-                Text(percent.map { "\(Int($0.rounded()))%" } ?? "--")
+                Text(percent.map { "\($0)%" } ?? "--")
                     .font(.system(.callout, design: .rounded, weight: .semibold))
                     .monospacedDigit()
                     .minimumScaleFactor(0.6)
