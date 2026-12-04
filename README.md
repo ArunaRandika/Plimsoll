@@ -55,7 +55,7 @@ Only run one copy at a time. If you see two Plimsoll items in the menu bar, quit
 
 ## How it works
 
-Once a minute, Plimsoll runs `claude -p "/usage" --output-format json` and reads the result. This is the same information you get when you type `/usage` in Claude Code. It doesn't use any tokens or cost anything; `claude` just asks Anthropic for your current usage, the same way `/usage` does. Each check takes about two seconds, and `claude` briefly uses around 250 MB of memory while it runs. The app itself uses about 20 MB and the widget about 8 MB. Checks pause while your Mac is asleep and run again as soon as it wakes.
+Once a minute, Plimsoll runs `claude -p "/usage" --output-format json` and reads the result. This is the same information you get when you type `/usage` in Claude Code. It doesn't use any tokens or cost anything; `claude` just asks Anthropic for your current usage, the same way `/usage` does. Each check takes about two seconds, and `claude` briefly uses around 250 MB of memory while it runs. The app itself uses about 35 MB and the widget about 9 MB. Checks pause while your Mac is asleep and run again as soon as it wakes.
 
 Widgets on macOS are sandboxed and can't run programs, so the app writes the latest numbers to a small file, `~/Library/Application Support/Plimsoll/widget/snapshot.json`, and the widget reads that. The file only holds percentages and reset times, never your sign-in details. The widget has permission to read that one folder and nothing else.
 
