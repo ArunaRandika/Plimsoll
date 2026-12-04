@@ -4,6 +4,8 @@ A small Mac app that shows how much of your Claude Code subscription you've used
 
 <img src="docs/screenshots/dropdown.png" width="300" alt="The Plimsoll dropdown showing session, weekly and per-model usage bars with reset times">
 
+<img src="docs/screenshots/widgets.png" width="600" alt="The small and medium Claude Usage widgets, with a ring for the session, the week and the premium model">
+
 ## What you get
 
 - **In the menu bar:** something like `● 5h 42%`. That's whichever limit you're closest to. The dot turns from green to yellow (50%), orange (75%) and red (90%).
